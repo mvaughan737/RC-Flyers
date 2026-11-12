@@ -54,7 +54,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))co
 
 export function productionPage(member){
   return member.replace('<form id="membership-form"','<form data-api-base="/membership-production/api" id="membership-form"')
-    .replace('Apply or renew online - Local test','Apply or renew online')
+    .replace('New membership online form - Local test','New membership online form')
     .replace('Fictional applicants only. This prototype saves privately on this computer.','Enter your applicant information. Applications are stored privately for the Membership Secretary.')
     .replace('Email sending is disabled.','Saving stores your application privately. Notification status appears after saving.')
     .replace('is used only for this prototype','keeps your answers in this tab')

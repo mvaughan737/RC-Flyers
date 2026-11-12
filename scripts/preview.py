@@ -116,8 +116,8 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             if not self.local_request():
                 return self.json_response(403, {'error': 'Use the local preview address.'})
             kind = parse_qs(urlsplit(self.path).query).get('type', ['new'])[0]
-            if kind not in ('new', 'renewal'):
-                return self.json_response(400, {'error': 'Choose new or renewal.'})
+            if kind != 'new':
+                return self.json_response(400, {'error': 'Existing members do not need a renewal form.'})
             body = membership.notification_preview(kind)
             html = urlsplit(self.path).path.endswith('.html')
             return self.reply(200, body['html' if html else 'text'].encode('utf-8'), 'text/html; charset=utf-8' if html else 'text/plain; charset=utf-8')

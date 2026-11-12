@@ -61,7 +61,7 @@ test('all dues periods, categories and years use confirmed amounts and flat late
 });
 test('upcoming meetings respect Indianapolis time, year boundary, DST and server validation',async()=>{
  for(const [instant,expected] of [
-  ['2026-12-31T23:00:00Z','2027-01-05'],['2026-12-01T22:59:00Z','2026-12-01'],['2026-12-01T23:00:00Z','2027-01-05'],
+  ['2026-12-31T23:00:00Z','2027-01-05'],['2026-12-01T22:59:00Z','2027-01-05'],['2026-12-01T23:00:00Z','2027-01-05'],
   ['2026-07-07T21:59:00Z','2026-07-07'],['2026-07-07T22:00:00Z','2026-08-04'],['2027-01-01T02:00:00Z','2027-01-05']]){
   const schedule=upcomingMeetings(Date.parse(instant));assert.equal(schedule.confirmedDates[0],expected);assert.equal(schedule.confirmedDates.length,12);
   for(const day of schedule.confirmedDates){const date=new Date(day+'T12:00:00Z');assert.equal(date.getUTCDay(),2);assert.ok(date.getUTCDate()<=7);}
@@ -71,16 +71,16 @@ test('upcoming meetings respect Indianapolis time, year boundary, DST and server
  const schedule=upcomingMeetings(Date.parse('2026-11-06T18:00:00Z'));
  assert.throws(()=>validate({...app,meetingDate:''},schedule,'2026-11-06',{production:true}));
  assert.throws(()=>validate({...app,meetingDate:'2026-12-02'},schedule,'2026-11-06',{production:true}));
- assert.equal(validate({...app,kind:'renewal',meetingDate:''},schedule,'2026-11-06',{production:true}).meetingDate,'');
+ assert.throws(()=>validate({...app,kind:'renewal',meetingDate:''},schedule,'2026-11-06',{production:true}),/Existing members do not need a renewal form/);
  const f=fixture();const session=await f.session();assert.deepEqual(session.meetings.confirmedDates,schedule.confirmedDates);
 });
 test('generated totals, late-fee marks, membership year and blank signatures match all categories',async()=>{
  for(const category of ['regular','spouse','junior']){
-  const data=validate({...app,kind:'renewal',category,paymentDate:'2027-04-06',dob:category==='junior'?'2012-02-29':''},assets.meetings,'2026-11-06',{production:true});
+  const data=validate({...app,kind:'new',category,paymentDate:'2027-04-06',dob:category==='junior'?'2012-02-29':''},assets.meetings,'2026-11-06',{production:true});
   const quote=dues(data.kind,category,data.paymentDate),pdf=await completedPDF(data,quote,assets,{production:true});
-  const check=spawnSync('python',['-B','-c',"import sys,fitz;d=fitz.open(stream=sys.stdin.buffer.read(),filetype='pdf');p=d[0];assert 'X' in p.get_textbox(fitz.Rect(76,340,91,356));assert sys.argv[1] in p.get_textbox(fitz.Rect(495,474,540,490));assert not p.get_textbox(fitz.Rect(145,586,536,603)).strip();t=''.join(x.get_text() for x in d);assert 'Membership year: 2027' in t;assert 'Pending Board' not in t",String(quote.amount)],{input:pdf});
+  const check=spawnSync('python',['-B','-c',"import sys,fitz;d=fitz.open(stream=sys.stdin.buffer.read(),filetype='pdf');p=d[0];assert 'X' not in p.get_textbox(fitz.Rect(76,340,91,356));assert sys.argv[1] in p.get_textbox(fitz.Rect(495,474,540,490));assert not p.get_textbox(fitz.Rect(145,586,536,603)).strip();t=''.join(x.get_text() for x in d);assert 'Membership year: 2027' in t;assert 'Pending Board' not in t",String(quote.amount)],{input:pdf});
   assert.equal(check.status,0,check.stderr?.toString());
-  for(const body of Object.values(notification(data,quote,assets.template,{production:true}))){assert.ok(body.includes(`$${quote.amount} (includes $20 late fee)`));assert.ok(body.includes('2027'));}
+  for(const body of Object.values(notification(data,quote,assets.template,{production:true}))){assert.ok(body.includes(`$${quote.amount}`));assert.ok(body.includes('2027'));}
  }
 });
 test('Board decisions reach form, review and both email formats without expanding fee or renewal scope',async()=>{
@@ -88,8 +88,8 @@ test('Board decisions reach form, review and both email formats without expandin
  for(const section of [page.slice(page.indexOf('id="online-application"'),page.indexOf('id="application-review"')),page.slice(page.indexOf('id="application-review"'),page.indexOf('id="membership-information-title"'))]){
   for(const phrase of ['Board vote followed by approval by a majority','members present at the next club meeting','Paid junior members have voting rights','flat $20 after March 31 for Regular, Spouse and Junior memberships, not 20%'])assert.ok(section.includes(phrase),phrase);
  }
- for(const kind of ['new','renewal'])for(const meetingDate of ['2026-12-01','2027-07-06'])for(const body of Object.values(notification({...app,kind,meetingDate},dues(kind,'regular',app.paymentDate),assets.template,{production:true}))){
-  for(const phrase of ['Dear Membership','An officer verifies AMA membership, then the applicant signs','membership-application.pdf',kind==='new'?'A new membership application':'A membership renewal',meetingDate==='2026-12-01'?'Dec 1, 2026 at 6:00 PM EST':'Jul 6, 2027 at 6:00 PM EDT'])assert.ok(body.includes(phrase),phrase);
+ for(const kind of ['new'])for(const meetingDate of ['2027-01-05','2027-07-06'])for(const body of Object.values(notification({...app,kind,meetingDate},dues(kind,'regular',app.paymentDate),assets.template,{production:true}))){
+  for(const phrase of ['Dear Membership','An officer verifies AMA membership, then the applicant signs','membership-application.pdf','A new membership application',meetingDate==='2027-01-05'?'Jan 5, 2027 at 6:00 PM EST':'Jul 6, 2027 at 6:00 PM EDT'])assert.ok(body.includes(phrase),phrase);
   for(const phrase of ['Mailing payment is not an option','The printed $25 option','Paid junior members have voting rights','Board vote followed','America/Indiana/Indianapolis'])assert.ok(!body.includes(phrase),phrase);
  }
  assert.ok(page.includes('href="contact.html#contact-form">contact form</a>'));
@@ -171,8 +171,8 @@ test('mocked delivery uses fixed From/To/Bcc, applicant Reply-To, exact attachme
  const automatic=fixture({enabled:true,transport});const auto=await automatic.save();assert.equal(auto.status,'accepted');assert.equal(calls,2);await automatic.post('submit');assert.equal(calls,2);
 });
 
-test('New and Renewal notification subjects use the full name; unsafe subject names never reach delivery',async()=>{
- for(const kind of ['new','renewal']){
+test('New membership notification subjects use the full name; unsafe subject names never reach delivery',async()=>{
+ for(const kind of ['new']){
   let payload;
   const f=fixture({enabled:true,transport:async(url,options)=>{payload=JSON.parse(options.body);return new Response('{"id":"mock-name-subject"}');}});
   const data={...app,kind,name:'Michael Vaughan',comments};
@@ -227,4 +227,86 @@ test('production delivery refuses pilot records and a private save failure never
  await assert.rejects(()=>sendProductionOnce(f.store,'pilot',f.env,transport),/Only production records/);assert.equal(calls,0);
  const original=f.store.setJSON.bind(f.store);f.store.setJSON=async(key,...args)=>{if(key.startsWith('submissions/'))throw new Error('private storage unavailable');return original(key,...args);};
  await f.session();assert.equal((await f.post('review',{application:app})).status,200);await f.post('download');assert.equal((await f.post('submit')).status,503);assert.equal(calls,0);
+});
+
+
+test('new-only form and server reject Renewal and the cancelled meeting, even with stale allowed dates',async()=>{
+ assert.match(assets.page,/New membership online form/);
+ assert.doesNotMatch(assets.page,/type="radio" name="kind"/);
+ assert.match(assets.page,/name="meetingDate" required/);
+ const f=fixture();await f.session();
+ for(const change of [{kind:'renewal'},{meetingDate:'2026-12-01'}]){
+  const response=await f.post('review',{application:{...app,...change}});
+  assert.equal(response.status,400);
+  assert.match((await response.json()).error,change.kind?/Existing members do not need a renewal form/:/cancelled/);
+ }
+ const {kind,...withoutKind}=app;
+ assert.equal(validate(withoutKind,assets.meetings,'2026-11-06',{production:true}).kind,'new');
+ assert.throws(()=>validate({...app,meetingDate:'2026-12-01'},{confirmedDates:['2026-12-01']},'2026-11-06',{production:true}),/cancelled/);
+ assert.equal([...f.store.entries.keys()].filter(k=>k.startsWith('submissions/')).length,0);
+ const meetings=upcomingMeetings(Date.parse('2026-11-11T18:00:00Z'),14).confirmedDates;
+ assert.deepEqual(meetings.slice(0,3),['2027-01-05','2027-02-02','2027-03-02']);
+ assert.ok(!meetings.includes('2026-12-01'));assert.ok(meetings.includes('2027-12-07'));
+});
+
+test('old unsubmitted server reviews cannot download or save renewals or December 1; historical records remain unchanged',async()=>{
+ for(const change of [{kind:'renewal'},{meetingDate:'2026-12-01'}]){
+  const f=fixture();await f.session();await f.post('review',{application:app});
+  const [key,entry]=[...f.store.entries].find(([k,v])=>k.startsWith('sessions/')&&v.data.review);
+  const stale={...entry.data,review:{...entry.data.review,data:{...entry.data.review.data,...change}},downloaded:true};
+  await f.store.setJSON(key,stale);
+  for(const action of ['download','submit'])assert.equal((await f.post(action)).status,400);
+  assert.equal([...f.store.entries.keys()].filter(k=>k.startsWith('submissions/')).length,0);
+  assert.deepEqual((await read(f.store,key)).data,stale);
+ }
+ const f=fixture();const saved=await f.save();const key='submissions/'+saved.id;
+ const original=(await read(f.store,key)).data;
+ const historical={...original,data:{...original.data,kind:'renewal',meetingDate:'2026-12-01'},providerId:'historical-provider-id',attempts:2};
+ await f.store.setJSON(key,historical);
+ await f.session();assert.deepEqual((await read(f.store,key)).data,historical);
+});
+
+test('cached renewal and cancelled-date drafts recover answers on reload, history and bfcache without a stale review',async()=>{
+ for(const production of [false,true])for(const view of ['form','review'])for(const issue of ['renewal','cancelled','both']){
+  const b=await browserHarness({production});await b.advance(3000);
+  const {fictional,...productionApp}=sample;
+  await b.fill(production?{...productionApp,comments:'Keep these comments'}:sample);
+  if(view==='review')await b.review();
+  const key=production?'cfe:membership-production:v1':'cfe:membership-pilot:v2';
+  const cache=JSON.parse(b.storage.get(key)),id=b.entries[b.index].cfeMembership.id;
+  if(issue!=='cancelled')cache.entries[id].fields.kind='renewal';
+  if(issue!=='renewal')cache.entries[id].fields.meetingDate='2026-12-01';
+  if(view==='review'){if(issue!=='cancelled')cache.entries[id].review.application.kind='renewal';if(issue!=='renewal')cache.entries[id].review.application.meetingDate='2026-12-01';}
+  b.storage.set(key,JSON.stringify(cache));
+  await b.load();
+  for(const restore of [async()=>{},async()=>b.page.listeners.pageshow({persisted:true}),async()=>b.page.listeners.popstate()]){
+   await restore();await b.settle();
+   assert.equal(b.page.form.hidden,false);assert.equal(b.page.ids['application-review'].hidden,true);
+   assert.equal(b.page.form.elements.kind.value,'new');assert.equal(b.page.form.elements.meetingDate.value,issue==='renewal'?sample.meetingDate:'');
+   assert.equal(b.page.form.elements.name.value,sample.name);assert.equal(b.page.form.elements.category.value,sample.category);
+   if(production)assert.equal(b.page.form.elements.comments.value,'Keep these comments');
+   if(issue!=='cancelled')assert.match(b.page.ids['application-error'].textContent,/Existing members do not need a renewal form/);
+   if(issue!=='renewal')assert.match(b.page.ids['application-error'].textContent,/December 1, 2026 regular meeting is cancelled/);
+   assert.equal(b.page.ids['application-submit'].disabled,true);
+  }
+  if(issue!=='renewal'){await b.review();assert.equal(b.page.ids['application-review'].hidden,true);}
+  await b.fill({meetingDate:'2027-01-05'});await b.review();assert.equal(b.page.ids['application-review'].hidden,false);
+  assert.equal(b.submissionCount(),0);
+ }
+});
+
+
+test('server-only stale draft recovery keeps answers when browser storage is unavailable',async()=>{
+ for(const change of [{kind:'renewal'},{meetingDate:'2026-12-01'}]){
+  const b=await browserHarness({production:true});await b.advance(3000);
+  const {fictional,...application}=sample;await b.fill({...application,comments:'Keep server-only comments'});await b.review();
+  const [key,entry]=[...b.store.entries].find(([k,v])=>k.startsWith('sessions/')&&v.data.review);
+  await b.store.setJSON(key,{...entry.data,review:{...entry.data.review,data:{...entry.data.review.data,...change}}});
+  b.storageDisabled=true;await b.load();
+  assert.equal(b.page.form.hidden,false);assert.equal(b.page.form.elements.name.value,sample.name);
+  assert.equal(b.page.form.elements.comments.value,'Keep server-only comments');assert.equal(b.page.form.elements.kind.value,'new');
+  if(change.meetingDate)assert.equal(b.page.form.elements.meetingDate.value,'');
+  assert.match(b.page.ids['application-error'].textContent,change.kind?/renewal form/:/cancelled/);
+  assert.equal(b.submissionCount(),0);
+ }
 });

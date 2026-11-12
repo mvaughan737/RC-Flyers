@@ -1,5 +1,5 @@
 import {scryptSync} from 'node:crypto';
-export const sample={kind:'new',category:'regular',paymentDate:'2026-11-14',meetingDate:'2026-12-01',
+export const sample={kind:'new',category:'regular',paymentDate:'2026-11-14',meetingDate:'2027-01-05',
   name:'Alexandria Fictional Montgomery-Skywalker Example',ama:'TEST-123456789',
   address:'12345 Fictional Aviation Boulevard, Apartment 987, North Test Wing',city:'Fictional Long Town Name',
   state:'IN',zip:'46919-1234',phone:'202.555.0142',cell:'',email:'fictional.pilot@example.com',dob:'',acknowledge:true,fictional:true};

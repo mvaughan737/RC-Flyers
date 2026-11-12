@@ -21,9 +21,9 @@ test('popup blocker exposes ordinary safe PDF links without changing the form ta
 });
 test('Back/Forward, reload and bfcache restore form/review; only opaque entry IDs enter history',async()=>{
     const b=await reviewed();await b.click('application-download');await b.checkPDF();const reviewID=b.entries[b.index].cfeMembership.id;
-    await b.click('application-edit');await b.fill({name:'Edited Fictional Pilot',category:'spouse',kind:'renewal'});const editID=b.entries[b.index].cfeMembership.id;
+    await b.click('application-edit');await b.fill({name:'Edited Fictional Pilot',category:'spouse',kind:'new'});const editID=b.entries[b.index].cfeMembership.id;
     await b.back();assert.equal(b.page.ids['application-review'].hidden,false);assert.equal(b.page.form.elements.name.value,sample.name);assert.equal(b.page.ids['pdf-reviewed'].checked,true);
-    await b.forward();assert.equal(b.page.form.hidden,false);assert.equal(b.page.form.elements.name.value,'Edited Fictional Pilot');assert.equal(b.page.form.elements.category.value,'spouse');assert.equal(b.page.form.elements.kind.value,'renewal');
+    await b.forward();assert.equal(b.page.form.hidden,false);assert.equal(b.page.form.elements.name.value,'Edited Fictional Pilot');assert.equal(b.page.form.elements.category.value,'spouse');assert.equal(b.page.form.elements.kind.value,'new');
     b.page.listeners.pagehide();await b.load();assert.equal(b.page.form.elements.name.value,'Edited Fictional Pilot');assert.equal(b.entries[b.index].cfeMembership.id,editID);
     await b.back();assert.equal(b.entries[b.index].cfeMembership.id,reviewID);await b.page.listeners.pageshow({persisted:true});await b.settle();assert.equal(b.page.ids['application-review'].hidden,false);
     const history=JSON.stringify(b.entries);for(const value of [sample.name,sample.email,sample.address,'Edited Fictional Pilot'])assert.ok(!history.includes(value));assert.equal(b.submissionCount(),0);

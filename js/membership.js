@@ -19,8 +19,8 @@
     const sessionChannel=typeof BroadcastChannel==='function'?new BroadcastChannel(storageKey):null;
     function readStorage(){try{return JSON.parse(sessionStorage.getItem(storageKey)||'null');}catch{storageOK=false;return null;}}
     function writeStorage(value){try{sessionStorage.setItem(storageKey,JSON.stringify(value));}catch{storageOK=false;if(!status.textContent.includes('Browser session storage'))status.textContent+=' Browser session storage is unavailable; keep this tab open.';}}
-    function fields(){return Object.fromEntries(names.map(key=>[key,['acknowledge','fictional'].includes(key)?form.elements[key].checked:form.elements[key].value]));}
-    function applyFields(data){for(const key of names)if(data[key]!==undefined){if(['acknowledge','fictional'].includes(key))form.elements[key].checked=data[key]===true;else form.elements[key].value=data[key];}form.elements.dob.required=form.elements.category.value==='junior';form.elements.meetingDate.required=form.elements.kind.value==='new';countComments();}
+    function fields(){return Object.fromEntries(names.map(key=>[key,key==='kind'?'new':['acknowledge','fictional'].includes(key)?form.elements[key].checked:form.elements[key].value]));}
+    function applyFields(data){data={...data,kind:'new'};for(const key of names)if(data[key]!==undefined){if(['acknowledge','fictional'].includes(key))form.elements[key].checked=data[key]===true;else form.elements[key].value=data[key];}form.elements.dob.required=form.elements.category.value==='junior';form.elements.meetingDate.required=true;countComments();}
     function defaults(){form.reset();form.elements.paymentDate.value=today();for(const key of ['phone','cell']){form.elements[key].setCustomValidity('');form.elements[key].removeAttribute('aria-invalid');$(key+'-error').textContent='';}}
     function forgetPDF(){if(pdfURL)URL.revokeObjectURL(pdfURL);pdfURL=null;pdfLinks.hidden=true;pdfOpen.removeAttribute('href');pdfCopy.removeAttribute('href');}
     function buttons(){save.disabled=busy||restoring||!token||!state?.pdfViewed||!checked.checked||!!state?.saved;start.disabled=busy||restoring;logout.disabled=busy||restoring||!token;}
@@ -45,7 +45,7 @@
             for(const [key,label]of Object.entries(labels)){
                 const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
                 dt.textContent=label;if(key==='comments')dd.style.whiteSpace='pre-wrap';
-                dd.textContent=formatting.display(key,state.review.application[key])||(key==='meetingDate'?'Renewal by mail - no meeting selected':'(not provided)');row.append(dt,dd);summary.append(row);
+                dd.textContent=formatting.display(key,state.review.application[key])||(key==='meetingDate'?'(not selected)':'(not provided)');row.append(dt,dd);summary.append(row);
             }
             const q=state.review.quote;
             $('application-dues').textContent=q.amount===null?q.reason:`Estimated dues: $${q.amount}${q.lateFee?' (includes $20 late fee)':''}. Membership year: ${q.membershipYear}. Estimated Expiry: ${formatting.date(q.expiry)}. ${q.note}`;
@@ -53,6 +53,7 @@
             status.textContent=state.saved?`Saved privately: ${state.saved.id}. ${delivery} Your answers remain available. Use Start New Application when finished.`:`Review ready. Open the PDF in a new tab, check it, then save ${production?'your application':'this fictional test'}.`;
         }else status.textContent=`${production?'Application':hosted?'Restricted pilot':'Local test'} ready. Your answers stay in this application session. ${production&&session?.sendingEnabled?'Saving will notify the Membership Secretary.':'Email remains held.'}`;
         if(!storageOK)status.textContent+=' Browser session storage is unavailable; keep this tab open. The last reviewed answers remain in the secure server session.';
+        if(state.notice)problem(state.notice);
         buttons();
     }
     function endSession(message,broadcast=true){
@@ -90,6 +91,19 @@
         if(meetings.notice)$('meeting-help').textContent=meetings.notice;
         return true;
     }
+    function recoverDraft(){
+        // Submitted reviews remain historical; only temporary drafts adopt current rules.
+        if(state.saved)return;
+        const data={...state.fields},reviewed=state.review?.application;
+        const renewal=data.kind==='renewal'||reviewed?.kind==='renewal';
+        const cancelled=data.meetingDate==='2026-12-01'||reviewed?.meetingDate==='2026-12-01';
+        if(!renewal&&!cancelled)return;
+        data.kind='new';
+        if(cancelled)data.meetingDate='';
+        state={view:'form',fields:data,pdfViewed:false,pdfChecked:false,saved:null,
+            notice:[renewal?'Existing members do not need a renewal form. This draft is now for new membership only; other answers were retained. See Renewing your membership for payment guidance.':'',cancelled?'The December 1, 2026 regular meeting is cancelled. Your other answers were retained. Select another available meeting.':''].filter(Boolean).join(' ')};
+        collection.entries[currentID]=clone(state);
+    }
     async function reconcile(){
         if(state.view!=='review')return;
         let current=session.review;
@@ -115,10 +129,10 @@
             collection=cached||{sessionID:data.sessionID,expires:data.expires,entries:{}};
             currentID=historyEntry()||collection.latest;state=clone(collection.entries[currentID]||collection.entries[collection.latest]||null);
             if(!state){
-                if(data.review){applyFields(data.review.application);install({view:'review',fields:fields(),review:{application:data.review.application,quote:data.review.quote},pdfViewed:!!data.review.downloaded,pdfChecked:false,saved:data.review.saved||null});}
+                if(data.review){applyFields(data.review.application);install({view:'review',fields:clone(data.review.application),review:{application:data.review.application,quote:data.review.quote},pdfViewed:!!data.review.downloaded,pdfChecked:false,saved:data.review.saved||null});}
                 else{if(!form.elements.paymentDate.value)form.elements.paymentDate.value=today();install({view:'form',fields:fields(),pdfViewed:false,pdfChecked:false});}
             }
-            await reconcile();forgetPDF();paint();remember();
+            recoverDraft();await reconcile();forgetPDF();paint();remember();
         }catch(e){status.textContent='Application temporarily unavailable. Your session answers have been retained; reload to reconnect.';}
         finally{restoring=false;buttons();if(pendingNavigation){pendingNavigation=false;resume();}}
     }
@@ -131,7 +145,7 @@
         form.elements[key].addEventListener('blur',()=>normalizePhoneField(key));
         form.elements[key].addEventListener('input',()=>{form.elements[key].setCustomValidity('');form.elements[key].removeAttribute('aria-invalid');$(key+'-error').textContent='';});
     }
-    form.addEventListener('input',remember);form.addEventListener('change',()=>{form.elements.dob.required=form.elements.category.value==='junior';form.elements.meetingDate.required=form.elements.kind.value==='new';remember();});
+    form.addEventListener('input',remember);form.addEventListener('change',()=>{form.elements.dob.required=form.elements.category.value==='junior';form.elements.meetingDate.required=true;remember();});
     form.addEventListener('submit',event=>{
         event.preventDefault();const validPhone=normalizePhoneField('phone'),validCell=normalizePhoneField('cell');
         if(!validPhone||!validCell){form.reportValidity();return;}
@@ -142,7 +156,7 @@
         });
     });
     $('application-edit').addEventListener('click',()=>{
-        if(busy||restoring||!token)return;remember();forgetPDF();install({...clone(state),view:'form',pdfChecked:false},true);paint();remember();form.elements.kind[0].focus();
+        if(busy||restoring||!token)return;remember();forgetPDF();install({...clone(state),view:'form',pdfChecked:false},true);paint();remember();form.elements.category.focus();
     });
     $('application-download').addEventListener('click',event=>{
         if(busy||restoring||!token)return;

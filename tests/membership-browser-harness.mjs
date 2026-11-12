@@ -35,8 +35,6 @@ export async function browserHarness({blocked=false,storageDisabled=false,produc
             const form=ids['membership-form'];form.dataset={apiBase:base};
             const initial={...(production?{comments:''}:{}),kind:'new',category:'regular',meetingDate:'',paymentDate:'',name:'',ama:'',address:'',city:'',state:'',zip:'',phone:'',cell:'',email:'',dob:'',website:''};
             form.elements=Object.fromEntries(Object.entries(initial).map(([k,v])=>[k,element(v)]));
-            const radios=[element('new'),element('renewal')];radios[0].checked=true;
-            Object.defineProperty(radios,'value',{get(){return radios.find(r=>r.checked)?.value||'';},set(v){for(const radio of radios)radio.checked=radio.value===v;}});form.elements.kind=radios;
             form.elements.acknowledge=element();if(!production)form.elements.fictional=element();form.elements.meetingDate.options=[{value:''}];
             form.reset=()=>{for(const[k,v]of Object.entries(initial))form.elements[k].value=v;form.elements.acknowledge.checked=false;if(!production)form.elements.fictional.checked=false;};form.reportValidity=()=>true;
             for(const id of ['membership-form','application-review','application-error','application-pdf-links'])ids[id].hidden=true;

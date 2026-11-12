@@ -24,8 +24,8 @@ SAMPLE = dict(kind='new', category='regular', paymentDate='2026-10-01',
 
 class MembershipTests(unittest.TestCase):
     def test_concise_notification_and_meeting_timezone(self):
-        for kind in ('new', 'renewal'):
-            for day, label in [('2026-12-01', 'Dec 1, 2026 at 6:00 PM EST'), ('2027-07-06', 'Jul 6, 2027 at 6:00 PM EDT')]:
+        for kind in ('new',):
+            for day, label in [('2027-01-05', 'Jan 5, 2027 at 6:00 PM EST'), ('2027-07-06', 'Jul 6, 2027 at 6:00 PM EDT')]:
                 self.assertEqual(m.meeting_label(day), label)
                 for body in m.notification({**SAMPLE, 'kind': kind, 'meetingDate': day}, m.dues(kind, 'regular', date(2026, 10, 1))).values():
                     for phrase in ('Dear Membership', 'An officer verifies AMA membership, then the applicant signs', label, 'membership-test.pdf'):
@@ -121,11 +121,8 @@ class MembershipTests(unittest.TestCase):
         self.assertIn('FICTIONAL TEST',body['html'])
         self.assertIn('Submission does not confirm payment or membership approval.',body['text'])
         self.assertIn('@media only screen and (max-width: 480px)',body['html'])
-        renewal=m.notification({**data,'kind':'renewal','meetingDate':'2026-12-01'},quote)
-        self.assertIn('A membership renewal has been submitted.',renewal['html'])
-        self.assertIn('Selected meeting date: Dec 1, 2026',renewal['text'])
-        self.assertIn('bring it to the selected club meeting',renewal['text'])
-        self.assertIn('Expected Payment Receipt: Nov 14, 2026',renewal['text'])
+        with self.assertRaisesRegex(m.Invalid, 'Existing members do not need a renewal form'):
+            m.validate({**data, 'kind':'renewal'})
         self.assertNotIn('Date of Birth:',m.notification({**data,'dob':''},quote)['text'])
 
     def test_monthly_meetings_and_validation(self):
@@ -135,13 +132,32 @@ class MembershipTests(unittest.TestCase):
             parsed = date.fromisoformat(day)
             self.assertEqual(parsed.weekday(), 1)
             self.assertLessEqual(parsed.day, 7)
-        self.assertEqual(m.meeting_schedule(datetime(2026, 12, 1, 22, 59, tzinfo=timezone.utc))['confirmedDates'][0], '2026-12-01')
+        self.assertEqual(m.meeting_schedule(datetime(2026, 12, 1, 22, 59, tzinfo=timezone.utc))['confirmedDates'][0], '2027-01-05')
         self.assertEqual(m.meeting_schedule(datetime(2026, 12, 1, 23, 0, tzinfo=timezone.utc))['confirmedDates'][0], '2027-01-05')
         self.assertEqual(m.meeting_schedule(datetime(2026, 7, 7, 21, 59, tzinfo=timezone.utc))['confirmedDates'][0], '2026-07-07')
         self.assertEqual(m.meeting_schedule(datetime(2026, 7, 7, 22, 0, tzinfo=timezone.utc))['confirmedDates'][0], '2026-08-04')
         with self.assertRaises(m.Invalid): m.validate({**SAMPLE, 'meetingDate': ''})
-        self.assertEqual(m.validate({**SAMPLE, 'kind': 'renewal', 'meetingDate': ''})['meetingDate'], '')
+        with self.assertRaisesRegex(m.Invalid, 'Existing members do not need a renewal form'): m.validate({**SAMPLE, 'kind': 'renewal', 'meetingDate': ''})
         with self.assertRaises(m.Invalid): m.validate({**SAMPLE, 'meetingDate': '2026-11-14'})
+
+    def test_new_only_and_cancelled_server_reviews(self):
+        without_kind = {k: v for k, v in SAMPLE.items() if k != 'kind'}
+        self.assertEqual(m.validate(without_kind)['kind'], 'new')
+        for change, message in [({'kind': 'renewal'}, 'Existing members do not need a renewal form'),
+                                ({'meetingDate': '2026-12-01'}, 'cancelled')]:
+            with self.assertRaisesRegex(m.Invalid, message):
+                m.validate({**SAMPLE, **change})
+            self.service.handle(self.token, 'review', {'application': SAMPLE})
+            data, quote, document = self.service.sessions[self.token]['review']
+            self.service.sessions[self.token]['review'] = ({**data, **change}, quote, document)
+            self.service.sessions[self.token]['downloaded'] = True
+            for action in ('download', 'submit'):
+                with self.assertRaisesRegex(m.Invalid, message):
+                    self.service.handle(self.token, action, {})
+        schedule = m.meeting_schedule(datetime(2026, 11, 11, 18, tzinfo=timezone.utc), 14)['confirmedDates']
+        self.assertEqual(schedule[:3], ['2027-01-05', '2027-02-02', '2027-03-02'])
+        self.assertNotIn('2026-12-01', schedule)
+        self.assertIn('2027-12-07', schedule)
 
     def test_review_download_before_save_duplicate_and_edit(self):
         with self.assertRaises(m.Invalid): self.service.handle(self.token, 'submit', {})
@@ -325,11 +341,11 @@ class HTTPTests(unittest.TestCase):
         service=preview.PreviewHandler.service
         with service.store.connect() as db: before=db.execute('SELECT count(*) FROM submissions').fetchone()[0]
         for suffix,content_type in [('html','text/html'),('txt','text/plain')]:
-            with urlopen(self.base+'/membership-email-preview.'+suffix+'?type=renewal') as response:
+            with urlopen(self.base+'/membership-email-preview.'+suffix+'?type=new') as response:
                 body=response.read().decode()
                 self.assertEqual(response.headers.get_content_type(),content_type)
                 self.assertIn('FICTIONAL TEST',body)
-                self.assertIn('A membership renewal has been submitted.',body)
+                self.assertIn('A new membership application has been submitted.',body)
                 self.assertIn('Nov 14, 2026',body)
         with service.store.connect() as db: self.assertEqual(db.execute('SELECT count(*) FROM submissions').fetchone()[0],before)
 

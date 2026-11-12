@@ -28,7 +28,9 @@ export function phone(value, label='Phone') {
 export function validate(raw, meetings, today, {production=false}={}) {
   const allowed=new Set([...Object.keys(LIMITS),'kind','category','paymentDate','meetingDate','acknowledge',...(production?['comments']:['fictional'])]);
   if (!raw || Array.isArray(raw) || typeof raw!=='object' || Object.keys(raw).some(k=>!allowed.has(k))) throw new Invalid('Unexpected application fields.');
-  const data={};
+  if(raw.kind==='renewal')throw new Invalid('Existing members do not need a renewal form. Pay at a club meeting or mail a check as explained under Renewing your membership.');
+  if(raw.kind!==undefined&&raw.kind!=='new')throw new Invalid('This form is for new membership only.');
+  const data={kind:'new'};
   for (const [key,max] of Object.entries(LIMITS)) {
     let value=raw[key]??'';
     if (typeof value!=='string' || [...value].length>max) throw new Invalid(`Check ${key}: maximum ${max} characters.`);
@@ -37,7 +39,7 @@ export function validate(raw, meetings, today, {production=false}={}) {
     data[key]=value.trim();
   }
   for (const k of ['name','ama','address','city','state','zip','email']) if (!data[k]) throw new Invalid(`${k} is required.`);
-  for (const [key,values] of [['kind',['new','renewal']],['category',['regular','spouse','junior']]]) {
+  for (const [key,values] of [['category',['regular','spouse','junior']]]) {
     if (!values.includes(raw[key])) throw new Invalid(`Choose a valid ${key}.`); data[key]=raw[key];
   }
   if (raw.acknowledge!==true||(!production&&raw.fictional!==true)) throw new Invalid(production?'Confirm document review. This is not a signature.':'Confirm review and fictional test data. This is not a signature.');
@@ -62,6 +64,7 @@ export function validate(raw, meetings, today, {production=false}={}) {
   } else if (data.category==='junior') throw new Invalid('Date of birth is required for junior membership.');
   if (data.category==='junior'&&data.dob<=`${received.y-19}-03-31`) throw new Invalid('Junior members must be younger than 19 as of March 31 of the application year.');
   data.meetingDate=raw.meetingDate??'';
+  if(data.meetingDate==='2026-12-01')throw new Invalid('The December 1, 2026 regular meeting is cancelled. Select another available meeting.');
   if (typeof data.meetingDate!=='string'||(data.kind==='new'&&!data.meetingDate)||(data.meetingDate&&!meetings.confirmedDates.includes(data.meetingDate))) throw new Invalid('Select an upcoming first-Tuesday club meeting. New members must select a meeting.');
   return data;
 }
@@ -81,12 +84,12 @@ export function displayFields(data) {
 }
 export const escapeHTML = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#x27;'}[c]));
 export function notification(data,quote,template,{production=false}={}) {
-  const sentence=data.kind==='renewal'?'A membership renewal has been submitted.':'A new membership application has been submitted.';
-  let instruction=data.meetingDate?`Print the attached application and bring it to the selected club meeting: ${formatting.meeting(data.meetingDate)}.`:'Renewal by mail: no meeting selected. Print the attached application for review.';
+  const sentence='A new membership application has been submitted.';
+  let instruction=data.meetingDate?`Print the attached application and bring it to the selected club meeting: ${formatting.meeting(data.meetingDate)}.`:'Print the attached application and bring it to the selected club meeting.';
   instruction+=' An officer verifies AMA membership, then the applicant signs the printed application at the meeting.';
   let amount=quote.amount===null?quote.reason:`$${quote.amount}`;
   if(quote.lateFee) amount+=` (includes $${quote.lateFee} late fee)`;
-  const rows=[['Application',cap(data.kind)],['Category',cap(data.category)],['Selected meeting date',data.meetingDate?formatting.meeting(data.meetingDate):'Renewal by mail - no meeting selected'],
+  const rows=[['Application',cap(data.kind)],['Category',cap(data.category)],['Selected meeting date',data.meetingDate?formatting.meeting(data.meetingDate):'(not selected)'],
     ['Full name',data.name],['AMA number',data.ama],['Address',`${data.address}, ${data.city}, ${data.state} ${data.zip}`],['Phone',data.phone||'(not provided)'],['Cell',data.cell||'(not provided)'],['Email',data.email]];
   if(data.dob) rows.push(['Date of Birth',displayDate(data.dob)]);
   rows.push(['Expected Payment Receipt',displayDate(data.paymentDate)],['Estimated dues',amount],['Membership year',String(quote.membershipYear)],['Estimated Expiry',displayDate(quote.expiry)]);

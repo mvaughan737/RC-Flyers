@@ -25,7 +25,8 @@ const server=createServer(async(req,res)=>{
     const url=new URL(req.url,origin);
     if(['/membership-email-preview.html','/membership-email-preview.txt','/membership-pdf-preview.pdf'].includes(url.pathname)&&['GET','HEAD'].includes(req.method)){
       // Fixed fictional details only. No stored applications, mail provider or real credentials.
-      const kind=url.searchParams.get('type')==='renewal'?'renewal':'new';
+      if(url.searchParams.get('type')==='renewal'){res.writeHead(400,{'Content-Type':'text/plain'});res.end('Existing members do not need a renewal form. Pay at a club meeting or mail a check as explained under Renewing your membership.');return;}
+      const kind='new';
       const category=['regular','spouse','junior'].includes(url.searchParams.get('category'))?url.searchParams.get('category'):'regular';
       const meetingDate=upcomingMeetings().confirmedDates[0];
       const paymentDate=url.searchParams.get('period')==='late'?'2027-04-06':meetingDate;

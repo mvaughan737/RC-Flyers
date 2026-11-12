@@ -7,7 +7,7 @@ export function upcomingMeetings(now=Date.now(),count=12){
     const first=new Date(Date.UTC(Number(parts.year),Number(parts.month)-1+offset,1));
     first.setUTCDate(1+(2-first.getUTCDay()+7)%7);
     const day=first.toISOString().slice(0,10);
-    if(day>today||(day===today&&Number(parts.hour)<18))dates.push(day);
+    if(day!=='2026-12-01'&&(day>today||(day===today&&Number(parts.hour)<18)))dates.push(day);
   }
-  return {confirmedDates:dates,time:'18:00',timeZone:MEETING_ZONE,notice:'Meetings are exclusively the first Tuesday of each month at 6:00 PM Eastern Time (EST or EDT as shown for each date). New members pay by cash or check at the meeting. Selected meeting and expected payment date are separate.'};
+  return {confirmedDates:dates,time:'18:00',timeZone:MEETING_ZONE,notice:'Meetings are exclusively the first Tuesday of each month at 6:00 PM Eastern Time (EST or EDT as shown for each date). There is no regular December 2026 meeting. New members pay by cash or check at the meeting. Selected meeting and expected payment date are separate.'};
 }

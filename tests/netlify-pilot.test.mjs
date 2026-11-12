@@ -56,7 +56,7 @@ test('capitalization, date-only values, phone formatting, escaping and meeting w
   const message=notification({...normalized,name:'<script>"&\' Fictional'},baseQuote,assets.template);
   assert.ok(message.html.includes('&lt;script&gt;&quot;&amp;&#x27; Fictional'));assert.ok(!message.html.includes('<script>'));
   for(const text of [message.html,message.text])for(const value of ['New','Regular','Nov 14, 2026','(202) 555-0142','the selected club meeting','FICTIONAL TEST','Submission does not confirm payment or membership approval'])assert.ok(text.includes(value),value);
-  assert.ok(notification({...normalized,kind:'renewal'},baseQuote,assets.template).text.includes('A membership renewal has been submitted.'));
+  assert.throws(()=>validate({...sample,kind:'renewal'},assets.meetings,'2026-11-04'),/Existing members do not need a renewal form/);
   assert.equal(assets.meetings.confirmedDates.length,12);
 });
 test('allowlisted build excludes secrets, completed applications and pilot page; public assets preserved',async()=>{

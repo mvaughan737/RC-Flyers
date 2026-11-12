@@ -41,25 +41,24 @@ def meeting_schedule(now=None, count=12):
         month = (local.month - 1 + offset) % 12 + 1
         first = date(year, month, 1)
         meeting = first + timedelta(days=(1 - first.weekday()) % 7)
-        if meeting > local.date() or (meeting == local.date() and local.hour < 18):
+        if meeting != date(2026, 12, 1) and (meeting > local.date() or (meeting == local.date() and local.hour < 18)):
             dates.append(meeting.isoformat())
         offset += 1
     return {'confirmedDates': dates, 'time': '18:00', 'timeZone': 'America/Indiana/Indianapolis',
-            'notice': 'Meetings are exclusively the first Tuesday of each month at 6:00 PM Eastern Time (EST or EDT as shown for each date). New members pay by cash or check at the meeting. Selected meeting and expected payment date are separate.'}
+            'notice': 'Meetings are exclusively the first Tuesday of each month at 6:00 PM Eastern Time (EST or EDT as shown for each date). There is no regular December 2026 meeting. New members pay by cash or check at the meeting. Selected meeting and expected payment date are separate.'}
 
 
 def notification(data, quote, preview=False):
     """Both email alternatives share the same formatted, escaped details; no network I/O."""
-    sentence = ('A membership renewal has been submitted.' if data['kind'] == 'renewal'
-                else 'A new membership application has been submitted.')
+    sentence = 'A new membership application has been submitted.'
     selected = data.get('meetingDate', '')
-    instruction = ('Print the attached application and bring it to the selected club meeting: '+meeting_label(selected)+'.' if selected else 'Renewal by mail: no meeting selected. Print the attached application for review.')
+    instruction = ('Print the attached application and bring it to the selected club meeting: '+meeting_label(selected)+'.' if selected else 'Print the attached application and bring it to the selected club meeting.')
     instruction += ' An officer verifies AMA membership, then the applicant signs the printed application at the meeting.'
     notice = 'FICTIONAL TEST - LOCAL PREVIEW ONLY. No email has been sent.' if preview else 'FICTIONAL TEST - applicant details are for testing only.'
     fields = dict(display_fields(data))
     address = ', '.join([data['address'], data['city'], data['state']+' '+data['zip']])
     details = [('Application', fields['Application']), ('Category', fields['Category']),
-               ('Selected meeting date', meeting_label(selected) if selected else 'Renewal by mail - no meeting selected'),
+               ('Selected meeting date', meeting_label(selected) if selected else '(not selected)'),
                ('Full name', data['name']), ('AMA number', data['ama']), ('Address', address),
                ('Phone', fields['Phone'] or '(not provided)'), ('Cell', fields['Cell'] or '(not provided)'), ('Email', data['email'])]
     if data.get('dob'):
@@ -81,6 +80,8 @@ def notification(data, quote, preview=False):
     return {'html': html, 'text': text}
 
 def notification_preview(kind='new'):
+    if kind != 'new':
+        raise Invalid('Existing members do not need a renewal form.')
     # Fixed fictional fixture only; preview never reads or modifies submissions.
     data = dict(kind=kind, category='regular', name='Alex Fictional Pilot', ama='TEST-123456',
                 address='123 Example Lane', city='Example Town', state='IN', zip='46919',
@@ -132,9 +133,15 @@ def dues(kind, category, received):
 def validate(raw):
     if not isinstance(raw, dict) or set(raw) - FIELDS:
         raise Invalid('Unexpected application fields.')
-    data = {}
+    if raw.get('kind') == 'renewal':
+        raise Invalid('Existing members do not need a renewal form. Pay at a club meeting or mail a check as explained under Renewing your membership.')
+    if raw.get('kind', 'new') != 'new':
+        raise Invalid('This form is for new membership only.')
+    data = {'kind': 'new'}
     selected = raw.get('meetingDate', '')
-    if not isinstance(selected, str) or (raw.get('kind') == 'new' and not selected) or (selected and selected not in meeting_schedule()['confirmedDates']):
+    if selected == '2026-12-01':
+        raise Invalid('The December 1, 2026 regular meeting is cancelled. Select another available meeting.')
+    if not isinstance(selected, str) or not selected or (selected and selected not in meeting_schedule()['confirmedDates']):
         raise Invalid('Select an upcoming first-Tuesday club meeting. New members must select a meeting.')
     # Existing saved applications omit this field; preserve that compatibility.
     if 'meetingDate' in raw:
@@ -149,7 +156,7 @@ def validate(raw):
     for key in ('name', 'ama', 'address', 'city', 'state', 'zip', 'email'):
         if not data[key]:
             raise Invalid(f'{key} is required.')
-    for key, options in [('kind', ('new', 'renewal')), ('category', ('regular', 'spouse', 'junior'))]:
+    for key, options in [('category', ('regular', 'spouse', 'junior'))]:
         if raw.get(key) not in options:
             raise Invalid(f'Choose a valid {key}.')
         data[key] = raw[key]
@@ -355,6 +362,8 @@ class Service:
             return {'restartToken': fresh}
         if now-session['created'] < 2:
             raise Invalid('Please wait a moment before reviewing your application.')
+        if action in ('download', 'submit') and session['review'] and not session.get('submitted'):
+            validate(session['review'][0])
         if action == 'download':
             if not session['review']:
                 raise Invalid('Review the application first.')

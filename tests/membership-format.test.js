@@ -41,13 +41,13 @@ test('blur formatting and Review/Edit retain answers using the actual pilot serv
     const {browserHarness}=await import('./membership-browser-harness.mjs');
     const {sample}=await import('./pilot-fixtures.mjs');
     const b=await browserHarness();await b.advance(3000);
-    await b.fill({...sample,phone:'012.034.0056',dob:'2000-01-01',kind:'renewal'});
+    await b.fill({...sample,phone:'012.034.0056',dob:'2000-01-01',kind:'new'});
     b.page.form.elements.phone.listeners.blur();assert.equal(b.page.form.elements.phone.value,'(012) 034-0056');
     await b.review();
     const summary=Object.fromEntries(b.page.ids['application-summary'].children.map(row=>row.children.map(el=>el.textContent)));
-    assert.equal(summary.Application,'Renewal');assert.equal(summary.Category,'Regular');
+    assert.equal(summary.Application,'New');assert.equal(summary.Category,'Regular');
     assert.equal(summary['Expected Payment Receipt'],'Nov 14, 2026');assert.equal(summary['Date of Birth'],'Jan 1, 2000');
-    assert.equal(summary['Selected meeting'],'Dec 1, 2026 at 6:00 PM EST');
+    assert.equal(summary['Selected meeting'],'Jan 5, 2027 at 6:00 PM EST');
     assert.ok(b.page.form.elements.meetingDate.options.some(option=>option.textContent==='Jul 6, 2027 at 6:00 PM EDT'));
     await b.click('application-edit');assert.equal(b.page.form.elements.name.value,sample.name);
     assert.equal(b.page.form.elements.paymentDate.value,'2026-11-14');assert.equal(b.page.form.elements.acknowledge.checked,true);

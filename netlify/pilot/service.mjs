@@ -147,6 +147,10 @@ export function createHandler({env,store,assets,clock=Date.now,transport=fetch,a
         return response(200,{application:data,quote});
       }
       if(!state.review)throw new HTTPError(400,'Review the application first.');
+      if(!state.submitted){
+        const today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Indiana/Indianapolis',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(clock()));
+        validate(state.review.data,upcomingMeetings(clock()),today,{production});
+      }
       if(action==='download'){
         await sessionUpdate({...state,downloaded:true});
         return response(200,Buffer.from(state.review.pdf,'base64'),{'Content-Disposition':'attachment; filename="membership-application.pdf"'});

@@ -107,21 +107,21 @@
                 <p class="membership-lead">Welcome to the Converse Flying Eagles! Whether you are interested in joining
                     or are a current member, we are glad you are part of our RC flying community.</p>
                 <div class="membership-intro-actions">
-                    <a class="btn btn-gold membership-action" href="/membership-production">Apply / Renew Online</a>
+                    <a class="btn btn-gold membership-action" href="/membership-production">New Membership Online Form</a>
                     <a class="btn membership-action membership-documents-action" href="#membership-documents">Membership Documents</a>
                 </div>
-                <p>Complete a new membership or renewal application online. When you submit, a printable PDF will be prepared and sent to the Membership Secretary. Payment is handled separately.</p>
+                <p>Complete a new membership application online. Existing members do not need a renewal form. When you submit, a printable PDF will be prepared and sent to the Membership Secretary. Payment is handled separately.</p>
             </div>
         </section>
 
 
         <section class="membership-section" id="online-application" aria-labelledby="online-title">
             <div class="membership-content">
-                <h2 id="online-title">Apply or renew online - Local test</h2>
+                <h2 id="online-title">New membership online form - Local test</h2>
                 <p class="application-notice">Fictional applicants only. This prototype saves privately on this computer.
                     Email sending is disabled. Payment is separate, and saving does not approve membership.
                     An officer verifies AMA membership, then the applicant signs the printed application at the meeting.</p>
-                <p>New members must attend a club meeting to join and pay by cash or check at the meeting; mailing payment is not an option for new members. Renewals may still be paid at a meeting or by mailed check.</p>
+                <p>New members must attend a club meeting to join and pay by cash or check at the meeting; mailing payment is not an option for new members. Existing members do not need a renewal form; see Renewing your membership below.</p>
                 <p>Membership requires a Board vote followed by approval by a majority of members present at the next club meeting. Submission alone does not confer membership. Paid junior members have voting rights; this does not change junior dues.</p>
                 <p>The late-renewal fee is a flat $20 after March 31 for Regular, Spouse and Junior memberships, not 20%. New members have no renewal late fee.</p>
                 <p>Review the four <a href="#membership-documents">club documents</a> and their disclaimer before continuing.
@@ -136,12 +136,10 @@
                 <p>End Session clears this tab's temporary answers. Close the private browser window and PDF tabs afterward to forget the cached pilot password.</p>
                 <form id="membership-form" class="application-form" hidden>
                     <fieldset><legend>Application and membership</legend>
-                        <div class="application-choices">
-                            <label><input type="radio" name="kind" value="new" required checked> New Membership</label>
-                            <label><input type="radio" name="kind" value="renewal" required> Renewal</label>
-                        </div>
+                        <p>New Membership</p>
+                        <input type="hidden" name="kind" value="new">
                         <div class="application-grid">
-                            <label class="application-wide">Selected club meeting date<select name="meetingDate" aria-describedby="meeting-help">
+                            <label class="application-wide">Selected club meeting date<select name="meetingDate" required aria-describedby="meeting-help">
                                 <option value="">Select a monthly meeting (required for new members)</option>
                             </select></label>
                             <label>Membership category<select name="category" required>
@@ -149,7 +147,7 @@
                             </select></label>
                             <label>Expected payment receipt date<input type="date" name="paymentDate" min="2026-01-01" max="2030-12-31" required aria-describedby="receipt-help"></label>
                         </div>
-                        <p id="meeting-help">Meetings are exclusively the first Tuesday of each month at 6:00 PM Eastern Time (EST or EDT as shown for each date). Select an upcoming date. New-member payment is made at the meeting; selected meeting and expected payment date remain separate. Renewals may still be mailed.</p>
+                        <p id="meeting-help">Meetings are exclusively the first Tuesday of each month at 6:00 PM Eastern Time (EST or EDT as shown for each date). There is no regular December 2026 meeting. Select an upcoming date. New-member payment is made at the meeting; selected meeting and expected payment date remain separate. Existing members do not need a renewal form.</p>
                         <p>October-December Regular membership is $100 covering the following year, with no added fee. The $25 option is eliminated; the unchanged downloadable application still shows the historical line pending replacement.</p>
                         <p id="receipt-help">Dues are estimated using when the club receives payment. No payment is collected here.
                             New Regular dues: January-June $100; July-September $75; October-December $100 for the following calendar year. Spouse base dues are $5; Junior base dues are free. Renewals after March 31 add $20; October-December Regular payments cover next year for $100 with no additional fee.</p>
@@ -185,7 +183,7 @@
                     <p class="application-notice">Current official PDFs remain authorized for use. Some printed provisions await revision; Board-approved rules displayed online apply. The printed $25 October-December option is obsolete: Regular membership is $100 covering the following calendar year, with no additional fee.</p>
                     <p>The PDF opens in a new tab. Keep this form tab open and check the PDF before saving. Long answers appear in full on its attached review page.
                         An officer verifies AMA membership, then the applicant signs the printed application at the meeting. Submission does not establish payment, approval, or active membership.</p>
-                    <p>New members must attend a club meeting and pay there by cash or check; no mailed new-member payment. Renewal meeting and mailed-check options remain available. Membership requires a Board vote followed by approval by a majority of members present at the next club meeting. Submission alone does not confer membership.</p>
+                    <p>New members must attend a club meeting and pay there by cash or check; no mailed new-member payment. Existing members do not need a renewal form. Membership requires a Board vote followed by approval by a majority of members present at the next club meeting. Submission alone does not confer membership.</p>
                     <p>Paid junior members have voting rights; junior dues are unchanged. The late-renewal fee is a flat $20 after March 31 for Regular, Spouse and Junior memberships, not 20%. New members have no renewal late fee.</p>
                     <div class="application-actions">
                         <button type="button" class="btn btn-gold" id="application-edit">Edit answers</button>
