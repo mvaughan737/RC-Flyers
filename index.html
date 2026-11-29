@@ -70,8 +70,8 @@
 
         gtag('config', 'G-0NRQCBWVGS');
     </script>
-    <link rel="stylesheet" href="style.css?v=4">
-    <script src="js/christmas-hero.js" defer></script>
+    <link rel="stylesheet" href="style.css?v=5">
+    <script src="js/christmas-hero.js?v=2" defer></script>
     <script>
         // Splash Bypass Logic
         if (sessionStorage.getItem('splashSeen')) {
@@ -123,10 +123,13 @@
         <section class="hero" id="hero-section" aria-labelledby="hero-title">
             <h1 id="hero-title" class="visually-hidden">Converse Flying Eagles</h1>
             <div class="hero-media">
-                <video id="christmas-hero-video" width="1280" height="720" autoplay muted playsinline
-                    data-src="images/christmas-hero.mp4" poster="images/christmas-hero.jpg"
+                <video id="christmas-hero-video" width="1280" height="720" preload="none" playsinline
+                    src="images/christmas-hero.mp4" poster="images/christmas-hero.jpg"
                     aria-label="Merry Christmas to All from the Converse Flying Eagles"></video>
-                <button class="hero-replay" id="christmas-hero-replay" type="button" hidden>Replay</button>
+                <button class="hero-control hero-play" id="christmas-hero-play" type="button"
+                    aria-controls="christmas-hero-video">Play with Sound</button>
+                <button class="hero-control hero-replay" id="christmas-hero-replay" type="button"
+                    aria-controls="christmas-hero-video" hidden>Replay</button>
             </div>
         </section>
 

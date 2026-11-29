@@ -414,9 +414,8 @@ header :is(a, button):focus-visible {
     object-fit: contain;
 }
 
-.hero-replay {
+.hero-control {
     position: absolute;
-    right: 0.5rem;
     bottom: 0.5rem;
     min-height: 44px;
     padding: 0.45rem 0.85rem;
@@ -429,12 +428,21 @@ header :is(a, button):focus-visible {
     cursor: pointer;
 }
 
-.hero-replay:hover,
-.hero-replay:focus-visible {
+.hero-play {
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.hero-replay {
+    right: 0.5rem;
+}
+
+.hero-control:hover,
+.hero-control:focus-visible {
     background: var(--navy-blue);
 }
 
-.hero-replay:focus-visible {
+.hero-control:focus-visible {
     outline: 2px solid var(--gold);
     outline-offset: 2px;
 }
