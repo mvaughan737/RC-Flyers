@@ -70,7 +70,8 @@
 
         gtag('config', 'G-0NRQCBWVGS');
     </script>
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
+    <script src="js/christmas-hero.js" defer></script>
     <script>
         // Splash Bypass Logic
         if (sessionStorage.getItem('splashSeen')) {
@@ -119,19 +120,22 @@
     </header>
 
     <main>
-        <section class="hero" id="hero-section">
-            <h1>Converse Flying Eagles</h1>
-            <p>Experience the thrill of flight with Northern Indiana's premier RC model aviation club. FAA FRIA
-                Recognized identification area.</p>
-            <div class="hero-btns">
-                <a href="membership.html" class="btn btn-gold">Join the Club</a>
-                <a href="location.html" class="btn btn-gold"
-                    style="background: var(--sky-blue); color: var(--navy-blue); margin-left: 10px;">Find the Field</a>
+        <section class="hero" id="hero-section" aria-labelledby="hero-title">
+            <h1 id="hero-title" class="visually-hidden">Converse Flying Eagles</h1>
+            <div class="hero-media">
+                <video id="christmas-hero-video" width="1280" height="720" autoplay muted playsinline
+                    data-src="images/christmas-hero.mp4" poster="images/christmas-hero.jpg"
+                    aria-label="Merry Christmas to All from the Converse Flying Eagles"></video>
+                <button class="hero-replay" id="christmas-hero-replay" type="button" hidden>Replay</button>
             </div>
         </section>
 
         <section id="welcome">
             <h2 class="section-title">Welcome to the Skies</h2>
+            <div class="welcome-actions">
+                <a href="membership.html" class="btn btn-gold">Join the Club</a>
+                <a href="location.html" class="btn btn-gold">Find the Field</a>
+            </div>
             <div class="grid">
                 <div class="card">
                     <div class="card-img" style="background-image: url('images/mission_card.jpg');"></div>
@@ -638,29 +642,7 @@
                 eventList.innerHTML = '<li>No upcoming events.</li>';
             }
 
-            // 4. HERO SECTION
-            const updateHero = (imageUrl) => {
-                if (imageUrl) {
-                    document.getElementById('hero-section').style.setProperty('--hero-url', `url('${imageUrl}')`);
-                }
-            };
-
-            // Hero priority: CMS Active Background -> DataManager Hero Image
-            if (typeof CMSLoader !== 'undefined') {
-                CMSLoader.loadCmsBackgroundSettings().then(cmsBg => {
-                    if (cmsBg && cmsBg.activeBackgroundImage) {
-                        updateHero(cmsBg.activeBackgroundImage);
-                    } else if (settings.heroImage) {
-                        updateHero(settings.heroImage);
-                    }
-                }).catch(() => {
-                    if (settings.heroImage) updateHero(settings.heroImage);
-                });
-            } else if (settings.heroImage) {
-                updateHero(settings.heroImage);
-            }
-
-            // 5. FOOTER & SETTINGS
+            // 4. FOOTER & SETTINGS
             document.getElementById('footer-email').innerText = `Email: ${settings.email}`;
             document.getElementById('footer-phone').innerText = `Phone: ${settings.phone}`;
 

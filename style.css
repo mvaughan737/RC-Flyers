@@ -27,15 +27,6 @@ body {
     display: none !important;
 }
 
-.no-splash .hero::before,
-.no-splash .hero h1,
-.no-splash .hero p,
-.no-splash .hero-btns {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-}
-
 header {
     background-color: var(--navy-blue);
     color: var(--white);
@@ -403,61 +394,62 @@ header :is(a, button):focus-visible {
     letter-spacing: 4px;
 }
 
-/* --- Hero Section & Animations --- */
+/* Christmas hero */
 .hero {
-    height: 85vh;
+    padding: 0;
+    background-color: var(--navy-blue);
+}
+
+.hero-media {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    color: var(--white);
-    padding: 0 1rem;
-    overflow: hidden;
+    width: min(100%, calc(85vh * 16 / 9));
+    margin-inline: auto;
 }
 
-.hero::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
+.hero-media video {
+    display: block;
     width: 100%;
-    height: 100%;
-    background: linear-gradient(rgba(0, 0, 128, 0.5), rgba(0, 0, 128, 0.7)), var(--hero-url, url('images/converse_bg.jpg'));
-    background-size: cover;
-    background-position: center 30%;
-    transform-origin: center 30%;
-    z-index: -1;
-    opacity: 0;
-    animation: heroFadeIn 1s ease-in 3s forwards, heroZoom 10s ease-out 3s forwards;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
 }
 
-.hero h1 {
-    font-size: 4rem;
-    margin-bottom: 1rem;
-    text-shadow: 2px 2px 8px rgba(0,0,0,0.6);
-    opacity: 0;
-    transform: translateY(30px);
-    /* 3s splash + 0.8s offset */
-    animation: revealContent 1.2s ease-out 3.8s forwards;
+.hero-replay {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    min-height: 44px;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 5px;
+    background: rgba(0, 0, 80, 0.75);
+    color: var(--white);
+    font-size: 0.85rem;
+    font-weight: bold;
+    cursor: pointer;
 }
 
-.hero p {
-    font-size: 1.3rem;
-    max-width: 800px;
-    margin-bottom: 2.5rem;
-    opacity: 0;
-    transform: translateY(20px);
-    /* 3s splash + 1.5s offset */
-    animation: revealContent 1.2s ease-out 4.5s forwards;
+.hero-replay:hover,
+.hero-replay:focus-visible {
+    background: var(--navy-blue);
 }
 
-.hero-btns {
-    opacity: 0;
-    transform: scale(0.9);
-    /* 3s splash + 2.2s offset */
-    animation: popBounce 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) 5.2s forwards;
+.hero-replay:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+.welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+}
+
+.welcome-actions a[href="location.html"] {
+    background-color: var(--sky-blue);
+    color: var(--navy-blue);
 }
 
 /* Animation Specs */
@@ -472,29 +464,6 @@ header :is(a, button):focus-visible {
 @keyframes splashPulse {
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.03); }
-}
-
-@keyframes heroFadeIn {
-    to { opacity: 1; }
-}
-
-@keyframes heroZoom {
-    from { transform: scale(1); }
-    to { transform: scale(1.15); }
-}
-
-@keyframes revealContent {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes popBounce {
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
 }
 
 /* Buttons */
@@ -861,9 +830,6 @@ footer {
         grid-row: 1;
     }
 
-    .hero h1 {
-        font-size: 2.5rem;
-    }
 }
 
 /* Weather Enhancements */

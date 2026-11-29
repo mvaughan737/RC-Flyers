@@ -16,7 +16,7 @@ export async function build(output=join(ROOT,'dist'),privateDir=join(ROOT,'netli
       else if(extensions.has(extname(entry.name).toLowerCase()))files.set(target,path);
     }
   }
-  for(const [folder,extensions] of [['js',['.js']],['images',['.png','.jpg','.jpeg','.gif','.svg','.webp']],['data',['.json']],['admin',['.html','.css','.js','.json','.yml','.png','.jpg','.jpeg','.svg']],['documents',['.pdf']]])await walk(join(ROOT,folder),folder,new Set(extensions));
+  for(const [folder,extensions] of [['js',['.js']],['images',['.png','.jpg','.jpeg','.gif','.svg','.webp','.mp4']],['data',['.json']],['admin',['.html','.css','.js','.json','.yml','.png','.jpg','.jpeg','.svg']],['documents',['.pdf']]])await walk(join(ROOT,folder),folder,new Set(extensions));
   async function checkExisting(folder,prefix=''){
     let entries;try{entries=await readdir(folder,{withFileTypes:true});}catch(error){if(error.code==='ENOENT')return;throw error;}
     for(const entry of entries){const name=prefix+entry.name;
